@@ -1,0 +1,8 @@
+# Tested with Python 3.12 and these versions.
+desdeo==2.9.0
+gurobipy>=12
+numpy
+pandas
+scipy
+matplotlib
+jupyter
