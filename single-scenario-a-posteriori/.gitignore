@@ -1,0 +1,23 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Raw input data for stages 1-3 (not distributed)
+data/constants_2025.csv
+data/master_data_2025.csv
+data/Electricity_price_spike.csv
+data/Demand_spike.csv
+
+# Files the notebooks generate
+data/design_id_lookup.csv
+data/max_regret_results.csv
+data/domain_criterion_results.csv
+data/pairwise_checkpoint.csv
+data/reference_points.json
+data/*.xlsx
+deep_uncertain_problem_january_with_profit_elec_heat.json
+
+# Never commit solver licences or credentials
+*.lic

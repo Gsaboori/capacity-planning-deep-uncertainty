@@ -1,17 +1,9 @@
-# Python environment and caches
+# Python environments and caches, anywhere in the repository
 .venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .ruff_cache/
 
-# Outputs written by the notebooks (payoff-table caches, CSVs)
-results/
-checkpoints/
-
-# Input data: kept out until the source licences (electricity prices) are confirmed
-data/
-
-# Never commit solver licences or credentials
-gurobi.lic
+# Never commit solver licenses or credentials
 *.lic

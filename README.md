@@ -1,107 +1,33 @@
-# Two-stage multi-scenario optimization of a district heating system
+# Capacity planning of a district heating system under deep uncertainty
 
-Code for designing a district heating (DH) system under disruptions, modelled as a **two-stage
-multi-scenario multiobjective problem** with [DESDEO](https://github.com/industrial-optimization-group/DESDEO).
+Code and results for designing a district heating (DH) system that has to cope with disruptions: electricity
+price and demand spikes, loss of data-center waste heat, biomass shortage, grid outage, and outages of
+electric boilers. The decisions are the capacities of six units: thermal storage, two electric boilers, a
+biomass boiler, CHP and a data-center waste-heat pump. Each design is evaluated on four objectives:
+operational cost, investment and fixed O&M cost, CO2 emissions and unmet heat demand. The model covers
+January 2025 hourly, with eight scenarios.
 
-- **First stage (here-and-now):** six capacity investments shared by every scenario: thermal storage
-  (`S_new_TES`), electric boilers (`Q_new_EB1`, `Q_new_EB2`), biomass boiler (`Q_new_BB`), CHP
-  (`Q_new_CHP`) and data-centre waste-heat pump (`Q_new_HP`).
-- **Second stage (recourse):** hourly operation over January (744 h), with one copy for each scenario.
+The repository has two parts. Each part has its own README, requirements and data.
 
-The model is a linear programme. It has four objectives:
-
-| symbol | objective |
-|---|---|
-| `obj1` | net operational cost (minimised) |
-| `obj2` | monthly annualised investment + fixed O&M cost |
-| `obj3` | CO2 emissions |
-| `obj4` | unmet heat demand |
-
-## Scenarios
-
-One baseline and seven disruptions in January 2025. Start hours and warnings are set in
-[scenario_timeline.py](scenario_timeline.py).
-
-| scenario | disruption | warning |
+| folder | approach | solver needed to see the results? |
 |---|---|---|
-| `EB2_outage_january` | electric boiler 2 unavailable for 48 h from 3 Jan | none (sudden) |
-| `Bio_loss_january` | no biomass for 48 h from 10 Jan | 1 week |
-| `price_spike_january` | historical electricity price spike from 13 Jan | 9 h |
-| `demand_spike_january` | historical cold-spell demand from 15 Jan | 72 h |
-| `grid_outage_january` | no grid import for 12 h from 17 Jan | none (sudden) |
-| `EB1_outage_january` | electric boiler 1 unavailable for 48 h from 17 Jan | none (sudden) |
-| `DC_loss_january` | data-centre waste heat halved for the whole month | known from the start |
+| [`single-scenario-a-posteriori/`](single-scenario-a-posteriori) | **single-scenario, single-stage, a posteriori.** A pool of 4,800 Pareto-optimal designs is generated per scenario, each of the 1,702 unique designs is re-evaluated in every scenario, and trade-offs, robustness (max regret, domain criterion) and an interactive decision-maker session are explored on the stored results | **no:** the results are included, and the notebooks need only pandas, numpy and plotly |
+| [`two-stage-multiscenario/`](two-stage-multiscenario) | **two-stage multi-scenario.** The capacities are a shared first stage and the hourly operation is a per-scenario second stage. Two versions: **non-anticipative** (a scenario must follow the baseline's operation until its disruption, or its advance warning, becomes known), and **worst-case robust** | **yes:** built with [DESDEO](https://github.com/industrial-optimization-group/DESDEO) and solved with Gurobi |
 
-## The two notebooks
-
-| notebook | how the scenarios are combined | information in the second stage |
-|---|---|---|
-| [only-combined-multiscenario-multiobjective-warning.ipynb](only-combined-multiscenario-multiobjective-warning.ipynb) | **multi-scenario**: every (objective, scenario) pair is its own objective (25 in total; `obj2` is shared), solved with an achievement scalarizing function (ASF) | **non-anticipative**: a scenario must take the baseline's hourly decisions until its disruption becomes known (its start, or its advance warning), and may re-plan from then on |
-| [multi_scenario_multiobjective.ipynb](multi_scenario_multiobjective.ipynb) | **worst case**: four objectives `robust_obj1..4`, each the maximum of that objective over the scenarios, solved with an ASF | full foresight: each scenario plans its whole January knowing its own disruption |
-
-The non-anticipative notebook also solves the same problem in three versions and compares them, to show
-what the warning is worth:
-
-- **A, no warning:** every scenario is known only when its disruption starts.
-- **B, with warnings:** the main model.
-- **C, full foresight:** no non-anticipativity.
-
-Each version removes constraints from the previous one, so the ASF optimum must satisfy A ≥ B ≥ C.
-The non-anticipativity constraints are added by [nonanticipative_multiscenario.py](nonanticipative_multiscenario.py).
-
-The worst-case notebook solves with tighter Gurobi tolerances (`OptimalityTol=1e-9`, `FeasibilityTol=1e-9`,
-`NumericFocus=3`). Its values range from about 1e-2 to 5e8. With the default tolerances the ASF solve stops
-at a slightly suboptimal point, and which point it stops at depends on the DESDEO version. The results of the
-non-anticipative notebook are the same with default and tight tolerances.
-
-## Files
-
-| file | contents |
-|---|---|
-| `dh_problem_vectorized.py` | the DH model as a DESDEO `Problem`, and the `ScenarioModel` with the six shared capacities |
-| `nonanticipative_multiscenario.py` | non-anticipativity constraints and their check |
-| `scenario_profiles1.py`, `scenario_timeline.py` | the scenario profiles and their timing |
-| `base_data1.py`, `variable_specs1.py`, `helper_functions1.py` | input data loading, variable bounds, helpers |
-| `config.py` | data and output paths |
-
-## Installation
-
-You need Python 3.12 or 3.13.
+## Getting started
 
 ```bash
-python -m venv .venv
-# Windows:   .venv\Scripts\activate
-# Linux/Mac: source .venv/bin/activate
-pip install -r requirements.txt
+git clone https://github.com/Gsaboori/capacity-planning-deep-uncertainty.git
+cd capacity-planning-deep-uncertainty
 ```
 
-**Gurobi licence.** The notebooks solve with Gurobi through DESDEO's `GurobipySolver`. The model is too
-large for the size-limited licence that comes with `pip install gurobipy`, so you need a full licence.
-[Academic licences](https://www.gurobi.com/academia/academic-program-and-licenses/) are free.
-A Gurobi licence works only with its own major version. If you see `Version number is 14.0, license is for
-version 13.0`, install the matching version, for example `pip install "gurobipy>=13,<14"`.
+Then follow the README of the part you want. To see results without installing a solver, start with
+[`single-scenario-a-posteriori/`](single-scenario-a-posteriori).
 
-**Data.** The model reads four files from `data/` (or from the folder named by the environment variable
-`DH_DATA_DIR`):
+## License
 
-- `constants_2025.csv`: technical and economic constants
-- `master_data_2025.csv`: hourly profiles for 2025 (temperatures, prices, demand, emission factors, ...)
-- `demand_spike_temperatures.csv`: historical demand and supply temperature for the demand-spike scenario
-- `Electricity_price_spike.csv`: historical electricity buy and sell prices for the price-spike scenario
+The code is released under the [MIT license](LICENSE). The result files in
+`single-scenario-a-posteriori/data/` were generated by this code and may be reused with attribution.
 
-## Running
-
-```bash
-jupyter notebook
-```
-
-Open one of the two notebooks and run all cells. Each notebook first computes a payoff table (one solve
-for each objective), which takes a few minutes. The non-anticipative notebook caches it in
-`results/warning/payoff_cache.json`. Delete that file after you change the scenario timing.
-
-## Licence
-
-The code is released under the [MIT licence](LICENSE).
-
-If you use this code in academic work, please cite this repository. A paper describing the model is in
-preparation.
+If you use this code or these results in academic work, please cite this repository. A paper describing the
+model is in preparation.
