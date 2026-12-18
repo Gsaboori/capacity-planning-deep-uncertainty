@@ -1,4 +1,4 @@
-# Two-stage multi-scenario optimisation of a district heating system
+# Two-stage multi-scenario optimization of a district heating system
 
 Code for designing a district heating (DH) system under disruptions, modelled as a **two-stage
 multi-scenario multiobjective problem** with [DESDEO](https://github.com/industrial-optimization-group/DESDEO).
